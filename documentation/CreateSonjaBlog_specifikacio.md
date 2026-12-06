@@ -107,6 +107,57 @@ formázási jelölő újra helyesen üres bekezdésként viselkedik, és a
 dokumentum elejéről/végéről levágó logika (lásd `odt_reader.read_odt_document`)
 megfelelően eltünteti.
 
+### 2.3 DOCX (Word) bemenet — 2026.12.06, "Mark feljegyzései" sorozat
+
+A bemenet lehet `.odt` VAGY `.docx`; a `converter/document_reader.py` a
+kiterjesztés alapján választ beolvasót (`odt_reader.py` /
+`docx_reader.py`). Mindkettő UGYANAZT adja vissza (`metadata_rows`,
+`blocks`), ezért a validáció, a HTML-generálás, a sorozat-navigáció és a
+WordPress-küldés közös, ezeken semmi nem változott. Más kiterjesztésre
+(pl. a régi `.doc`-ra) érthető hibaüzenet jelenik meg — a `.doc`-ot előbb
+`.docx`-ként kell elmenteni.
+
+**Miért kellett:** a "Mark feljegyzései" részek Word-fájlban érkeznek a
+vendégszerzőtől. A fájl elején a szerző SAJÁT, belső "Munkablokk &
+Projektadatok" táblázata áll (korszak, szerzői álnév, állapot,
+egyeztetés...); a MI metaadat-táblázatunkat (2.1 pont) ez UTÁN kell
+beszúrni.
+
+**A kettő megkülönböztetése — mezőnevek alapján, NEM pozíció szerint.**
+Az ODT-nél a "dokumentum első táblázata" a szabály, itt az a szerzőé
+lenne. A DOCX-nál a MI táblázatunk az első olyan táblázat, amelynek
+legalább **3 sorában** a bal oldali cella ismert metaadat-mezőnév
+(`Cím`, `Publikálás dátuma`, `Kategóriák`, ... — lásd
+`metadata_parser.FIELD_MAP`). A küszöb azért 3 és nem 1, mert a szerző
+táblázatában is van egy "Nyelv" sor ("HU (Master)") — egyetlen egyező
+mezőnév alapján tévesen azt választanánk.
+
+**Ami a mi táblázatunk ELŐTT van, az figyelmen kívül marad** (a szerző
+táblázata, képek, üres bekezdések, jegyzetek); a törzsszöveg a mi
+táblázatunk UTÁN kezdődik. Ha egyetlen táblázat sem felel meg, a
+metaadat üres, és a validáció a megszokott módon jelzi ("Nem található
+metaadat-táblázat...") — a program nem találgat.
+
+**További DOCX-specifikus szabályok:**
+- A stílusokat a `w:name` (kanonikus angol név) és az `outlineLvl` alapján
+  ismeri fel, NEM a stílus azonosítója alapján (ugyanaz a "Heading 1" a
+  Pandoc-fájlban `Heading1`, a magyar LibreOffice-fájlban `Cmsor1`).
+- Félkövér/dőlt: a bekezdésstílus -> karakterstílus -> közvetlen
+  formázás öröklési sorrendje szerint; a szomszédos, azonos formázású
+  szövegfutamokat egybeolvasztja (a Word egy kifejezést is több
+  futamra darabol); üres, de félkövérre állított futamból NEM lesz
+  `<strong></strong>` (ugyanaz a hiba, ami a 2.2 pont végén van leírva).
+- A metaadat-táblázat celláiból a formázás mindig lemarad (a cím ne
+  kapjon `<strong>` tageket).
+- Követett módosításoknál a beszúrt szöveg bekerül, a törölt nem;
+  megjegyzések, lábjegyzetek, képek, szövegdobozok kimaradnak.
+- Üres bekezdés = jelenetváltás ("*"), mint az ODT-nél, de az egymás
+  utáni üres bekezdéseket egyetlen jelenetváltássá vonja össze (Wordben
+  gyakori a térköz kedvéért ütött többszörös Enter). Csak képet
+  tartalmazó bekezdés nem jelenetváltás.
+- Új külső függőség nincs (a `.docx` ZIP + XML, a standard könyvtárral
+  olvassuk), az `.exe` csomagolás változatlan.
+
 ---
 
 ## 3. Projektstruktúra
@@ -115,7 +166,9 @@ megfelelően eltünteti.
 CreateSonjaBlog/
 ├── main.py                      # GUI indítása
 ├── converter/
-│   ├── odt_reader.py            # táblázat-felismerés metaadatokhoz
+│   ├── document_reader.py       # a kiterjesztés alapján választ ODT/DOCX beolvasót
+│   ├── odt_reader.py            # LibreOffice .odt beolvasás (táblázat-felismerés metaadatokhoz)
+│   ├── docx_reader.py           # Word .docx beolvasás (a metaadat-táblázatot mezőnevek alapján keresi)
 │   ├── html_generator.py        # az első bekezdés automatikusan <h2> alcím lesz
 │   ├── metadata_parser.py       # metaadat-táblázat → strukturált dict
 │   ├── validators.py            # az összes validációs szabály
@@ -132,6 +185,7 @@ CreateSonjaBlog/
 │   └── forditasi_csoportok.json # a program automatikusan írja/olvassa, NEM kézi szerkesztésre
 ├── .env/
 │   └── secrets                  # WordPress bejelentkezési adatok (KÉZZEL karbantartott, TITKOS)
+├── tests/                       # unittest-ek (python -m unittest discover -s tests -t .)
 ├── wordpress_functions_php_kiegeszites.php  # a WordPress oldalra másolandó mu-plugin
 └── requirements.txt             # odfpy és defusedxml törölve, requests hozzáadva
 ```
@@ -246,7 +300,9 @@ konkrétan megnevezve, melyik mezővel/résszel van gond.
 
 A meglévő `main_window.py` felépítésére építve:
 
-- **"ODT fájl betöltése"** gomb — változatlan.
+- **"ODT / DOCX fájl betöltése"** gomb — a fájlválasztó mindkét
+  formátumot kínálja (lásd 2.3 pont); sérült vagy nem támogatott fájlnál
+  hibaüzenet-ablak jelenik meg.
 - **Metaadat-előnézet panel** (ÚJ) — a beolvasott metaadatokat
   szövegesen listázza (Cím, Dátum, Kategóriák, stb.), hogy
   ellenőrizhető legyen betöltés után rögtön.
@@ -346,8 +402,8 @@ NEM hiba, csak hiányzó, opcionális konfiguráció. Nem sorozat-részhez
 tartozó (önálló) posztoknál ez a kiegészítés értelemszerűen sosem
 kerül bele.
 
-Jelenleg (2026.09.12) az "A szalon" sorozathoz van beállítva
-mindhárom nyelven:
+Az "A szalon" sorozathoz (2026.09.12 óta) mindhárom nyelven be van
+állítva:
 
 ```json
 "meta_description_sablon": "Olvasd el A szalon {n}. részét a humoros szépségszalon-sorozatban!"   // hu
@@ -355,8 +411,10 @@ mindhárom nyelven:
 "meta_description_sablon": "¡Lee la Parte {n} de El salón, una serie humorística de salón de belleza!"  // es
 ```
 
-Más sorozatokhoz (pl. "Emily naplója") egyelőre NINCS beállítva —
-ott a leírás a sablon-kiegészítés nélkül, változatlanul kerül ki.
+Az "Emily naplója" (2026.09.26 óta) és a "Mark feljegyzései" (2026.12.06
+óta) sorozatnál is be van állítva mindhárom nyelven (lásd
+`config/sorozatok.json`). Ha egy jövőbeli sorozathoz nincs megadva, ott a
+leírás a sablon-kiegészítés nélkül, változatlanul kerül ki.
 
 ---
 
@@ -449,6 +507,22 @@ a sorozat `en`/`es` blokkjába kell felvenni — a mechanizmus
 nyelvenként FÜGGETLENÜL működik, tehát egy sorozatnak lehet pl. csak
 magyar felülírása, és angol/spanyol nyelven a generikus szöveg
 marad érvényben, amíg valaki fel nem veszi azokat is.
+
+**Beállított sorozatok (2026.12.06):** "A szalon", "Emily naplója" és
+az újonnan bevezetett **"Mark feljegyzései"** (hu: "Mark feljegyzései",
+en: "Mark’s Notes", es: "Las notas de Mark"; kategóriák: "Mark
+feljegyzései" / "Mark's notes" — egyenes aposztróffal, ahogy a
+WordPressben van — / "Las notas de Mark"). A Mark-sorozat részei Word
+(.docx) fájlban érkeznek (lásd 2.3), a három nyelvi verziót a közös
+"Történet azonosító" ("Mark feljegyzései – 1") köti össze. Minden
+sorozat+nyelv blokk a következő kulcsokat tartalmazhatja:
+`megjelenitett_nev`, `elso_resz_url`, `elso_resz_cim`,
+`resz_url_sablon` (kötelezők), valamint `elso_resz_intro`,
+`kovetkezo_resz_cimke_sablon`, `kovetkezo_resz_szoveg`,
+`meta_description_sablon`, `cta_sablon_id` (opcionálisak). Új sorozat
+felvétele: a `config/sorozatok.json` bővítése (és a `dist\config`
+másolata is!), a program kódját nem kell módosítani. A `.exe` a
+`dist\config\sorozatok.json`-t olvassa.
 
 A metaadat-táblázatba két új, opcionális mező került: **"Sorozat
 neve"** és **"Rész sorszáma"** — ha ki vannak töltve, a program ez
@@ -570,6 +644,35 @@ KIHAGYJA a Shortcode widgetet — a poszt a régi, egy-widgetes
 szerkezetével jön létre, ez NEM hiba. Ugyanaz a defenzív elv, mint a
 sorozat-navigációnál: egy hiányzó/opcionális konfiguráció miatt nem
 szabadna, hogy elszálljon a teljes poszt-létrehozás.
+
+**Sorozatonkénti saját CTA-doboz (2026.12.06-i bővítés) — ELDÖNTVE:**
+a secrets fájlbeli `CTA_SHORTCODE_ID_*` értékek az egész blogra
+érvényes, általános (Sonja Blonde) CTA-dobozt jelölik. Ha egy
+sorozatnak SAJÁT CTA-doboza van (elsőként a "Mark feljegyzései"), a
+`config/sorozatok.json` adott sorozat+nyelv blokkjában az opcionális
+`cta_sablon_id` kulcsban adható meg az Elementor-sablon ID-ja, ami
+FELÜLÍRJA a secrets-beli alapértelmezést:
+
+```json
+"cta_sablon_id": 12988   // Mark feljegyzései, hu
+"cta_sablon_id": 13001   // Mark feljegyzései, en
+"cta_sablon_id": 13005   // Mark feljegyzései, es
+```
+
+Működés: a GUI (`ui/main_window.py` `create_post`) a
+`converter/navigation.py` `get_cta_template_id()` függvényével kiolvassa
+a kulcsot (nincs kulcs / ismeretlen sorozat vagy nyelv → `None`, ez NEM
+hiba), és harmadik, opcionális paraméterként (`cta_template_id`)
+átadja a `WordPressClient.create_post()`-nak, ami a
+`_build_cta_shortcode(nyelv, template_id_override)` hívással építi fel a
+`[INSERT_ELEMENTOR id=xxx]` rövidkódot. A `wp_client.py` SZÁNDÉKOSAN
+továbbra sem olvassa a `sorozatok.json`-t (lásd a RankMath description
+kiegészítésnél ugyanezt az elvet). Az "A szalon" és "Emily naplója"
+sorozatoknál is explicit `cta_sablon_id` van beállítva (2026.12.06 óta:
+HU 11589, EN 11612, ES 11622 — a Sonja Blonde dobozok, ugyanazok, mint a
+secrets-beli alapérték), így náluk a viselkedés változatlan. A
+secrets-beli érték tartalék marad, ha egy új sorozatnál a kulcs hiányzik.
+Tesztek: `tests/test_cta_template.py`.
 
 **FONTOS KORLÁTOZÁS:** a CTA-doboz KIZÁRÓLAG a WordPress oldalon,
 publikálás/előnézet után válik láthatóvá — a GUI saját, helyi HTML

@@ -724,3 +724,41 @@ def build_meta_description_suffix(metadata, series_config):
         return ""
 
     return sablon.format(n=part_number)
+
+
+def get_cta_template_id(metadata, series_config):
+    """
+    Visszaadja a bejegyzés SOROZATÁHOZ és NYELVÉHEZ tartozó, KÜLÖN
+    megadott CTA-doboz (Elementor Saját sablon) ID-t a
+    config/sorozatok.json "cta_sablon_id" opcionális kulcsából — vagy
+    None-t, ha ilyen nincs (2026.12.06-i bővítés).
+
+    MIÉRT KELL EZ, ha már van a secrets fájlban nyelvenkénti
+    CTA_SHORTCODE_ID_HU/EN/ES? Azok EGYETLEN, az egész blogra érvényes
+    (Sonja Blonde) CTA-dobozt jelölnek. A "Mark feljegyzései"
+    sorozatnak viszont SAJÁT CTA-doboza van, ezért a doboz azonosítója
+    sorozatonként (és nyelvenként) felülírható. A secrets-beli ID
+    ÁLTALÁNOS ALAPÉRTELMEZÉS marad minden más sorozatnak, ezért a
+    meglévő sorozatok (A szalon, Emily naplója) viselkedése NEM változik.
+
+    Visszaadott érték: a config-beli érték VÁLTOZATLANUL (int vagy
+    string, a hívó formázza rövidkóddá), vagy None — a None NEM hiba,
+    a hívó (WordPressClient.create_post) ilyenkor a secrets-beli
+    alapértelmezésre esik vissza. Ugyanúgy defenzív, mint a
+    build_meta_description_suffix(): ismeretlen sorozat/nyelv sem dob
+    kivételt.
+    """
+
+    series_name = metadata.get("sorozat_nev", "")
+
+    if not series_name:
+        return None
+
+    info = series_config.get(series_name, {}).get(
+        metadata.get("nyelv", "")
+    )
+
+    if not isinstance(info, dict):
+        return None
+
+    return info.get("cta_sablon_id") or None

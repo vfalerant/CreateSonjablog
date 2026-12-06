@@ -435,7 +435,7 @@ class WordPressClient:
 
         return category_ids
 
-    def _build_cta_shortcode(self, nyelv):
+    def _build_cta_shortcode(self, nyelv, template_id_override=None):
         """
         Felépíti a szerzői CTA-doboz Dynific-rövidkódját
         ("[INSERT_ELEMENTOR id=xxx]") AZ ADOTT NYELVHEZ tartozó
@@ -447,16 +447,28 @@ class WordPressClient:
         secrets fájlban, None-t ad vissza — ez NEM hiba, a hívó
         (create_post) ilyenkor egyszerűen kihagyja a CTA-doboz
         widgetet ennél a posztnál.
+
+        2026.12.06-i bővítés: a "template_id_override" (ha meg van
+        adva) FELÜLÍRJA a secrets-beli, nyelvenkénti alapértelmezést.
+        Ezt a hívó a config/sorozatok.json "cta_sablon_id" kulcsából
+        veszi (lásd converter.navigation.get_cta_template_id) — így
+        egy sorozatnak (pl. "Mark feljegyzései") saját CTA-doboza
+        lehet, anélkül hogy a többi sorozat bármi változna. Az
+        alapértelmezés a secrets fájlban marad.
         """
 
-        template_id = self._cta_shortcode_ids.get(nyelv)
+        template_id = (
+            template_id_override
+            or self._cta_shortcode_ids.get(nyelv)
+        )
 
         if not template_id:
             return None
 
         return f"[INSERT_ELEMENTOR id={template_id}]"
 
-    def create_post(self, metadata, body_html, meta_description_suffix=""):
+    def create_post(self, metadata, body_html, meta_description_suffix="",
+                    cta_template_id=None):
         """
         Létrehozza (ütemezi) a posztot a WordPress oldalon.
 
@@ -485,6 +497,14 @@ class WordPressClient:
                      sima "SEO snippet" szöveg marad, kiegészítés
                      nélkül.
 
+          cta_template_id — OPCIONÁLIS, a CTA-doboz Elementor-sablonjának
+                     ID-ja, ami FELÜLÍRJA a secrets fájlbeli, nyelvenkénti
+                     CTA_SHORTCODE_ID_* alapértelmezést (2026.12.06-i
+                     bővítés: sorozatonkénti saját CTA-doboz, pl. "Mark
+                     feljegyzései"). A hívó (ui/main_window.py) a
+                     converter.navigation.get_cta_template_id()-vel
+                     állítja elő; None esetén a secrets-beli ID érvényes.
+
         Visszaadja a WordPress API válaszát (dict), amiben többek
         közt benne van a létrehozott poszt ID-ja és szerkesztői
         linkje — ezt a GUI-nak érdemes megjelenítenie sikeres
@@ -511,7 +531,10 @@ class WordPressClient:
         kategóriák hozzárendelése.
         """
 
-        cta_shortcode = self._build_cta_shortcode(metadata["nyelv"])
+        cta_shortcode = self._build_cta_shortcode(
+            metadata["nyelv"],
+            cta_template_id
+        )
 
         elementor_data = build_elementor_data(body_html, cta_shortcode)
 

@@ -10,7 +10,8 @@
       "elso_resz_intro": "Olvasd el A szalon sorozat részeit az elejétől, és ismerd meg, minden szereplő történetét →",
       "kovetkezo_resz_cimke_sablon": "{n}. rész",
       "kovetkezo_resz_szoveg": "Folytatás →",
-      "meta_description_sablon": "Olvasd el A szalon {n}. részét a humoros szépségszalon-sorozatban!"
+      "meta_description_sablon": "Olvasd el A szalon {n}. részét a humoros szépségszalon-sorozatban!",
+      "cta_sablon_id": 11589
     },
     "en": {
       "megjelenitett_nev": "The Salon",
@@ -20,7 +21,8 @@
       "elso_resz_intro": "Start from the beginning and discover every character’s story →",
       "kovetkezo_resz_cimke_sablon": "Part {n}",
       "kovetkezo_resz_szoveg": "Continue →",
-      "meta_description_sablon": "Read Part {n} of The Salon, a humorous beauty salon series!"
+      "meta_description_sablon": "Read Part {n} of The Salon, a humorous beauty salon series!",
+      "cta_sablon_id": 11612
     },
     "es": {
       "megjelenitett_nev": "El salón",
@@ -30,7 +32,8 @@
       "elso_resz_intro": "Empieza desde el principio y descubre la historia de cada personaje →",
       "kovetkezo_resz_cimke_sablon": "Parte {n}",
       "kovetkezo_resz_szoveg": "Continuar →",
-      "meta_description_sablon": "¡Lee la Parte {n} de El salón, una serie humorística de salón de belleza!"
+      "meta_description_sablon": "¡Lee la Parte {n} de El salón, una serie humorística de salón de belleza!",
+      "cta_sablon_id": 11622
     }
   },
   "Emily naplója": {
@@ -42,7 +45,8 @@
       "elso_resz_intro": "Olvasd Emily naplóját az elejétől, és ismerd meg, hogyan kezdődött minden →",
       "kovetkezo_resz_cimke_sablon": "{n}. bejegyzés →",
       "kovetkezo_resz_szoveg": "Folytasd Emily történetét a következő epizódban.",
-      "meta_description_sablon": "Olvasd el a napló {n}. részét a romantikus történetsorozatban!"
+      "meta_description_sablon": "Olvasd el a napló {n}. részét a romantikus történetsorozatban!",
+      "cta_sablon_id": 11589
     },
     "en": {
       "megjelenitett_nev": "Emily’s Diary",
@@ -52,7 +56,8 @@
       "elso_resz_intro": "Start reading Emily’s diary from the beginning and discover how everything started →",
       "kovetkezo_resz_cimke_sablon": "Entry {n} →",
       "kovetkezo_resz_szoveg": "Continue Emily’s story in the next entry.",
-      "meta_description_sablon": "Read Entry {n} of the diary, a romantic short story series!"
+      "meta_description_sablon": "Read Entry {n} of the diary, a romantic short story series!",
+      "cta_sablon_id": 11612
     },
     "es": {
       "megjelenitett_nev": "El diario de Emily",
@@ -62,7 +67,43 @@
       "elso_resz_intro": "Empieza a leer el diario de Emily desde el principio y descubre cómo comenzó todo →",
       "kovetkezo_resz_cimke_sablon": "Entrada {n} →",
       "kovetkezo_resz_szoveg": "Sigue la historia de Emily en la siguiente entrada.",
-      "meta_description_sablon": "¡Lee la entrada {n} del diario, una historia romántica por entregas!"
+      "meta_description_sablon": "¡Lee la entrada {n} del diario, una historia romántica por entregas!",
+      "cta_sablon_id": 11622
+    }
+  },
+  "Mark feljegyzései": {
+    "hu": {
+      "megjelenitett_nev": "Mark feljegyzései",
+      "elso_resz_url": "/mark-feljegyzesei-1/",
+      "elso_resz_cim": "Mark feljegyzései – 1",
+      "resz_url_sablon": "/mark-feljegyzesei-{resz}/",
+      "elso_resz_intro": "Olvasd Mark feljegyzéseit az elejétől, és ismerd meg, hogyan kezdődött minden →",
+      "kovetkezo_resz_cimke_sablon": "{n}. feljegyzés →",
+      "kovetkezo_resz_szoveg": "Folytasd Mark történetét a következő feljegyzésben.",
+      "meta_description_sablon": "Olvasd el a feljegyzések {n}. részét a romantikus sorozatban!",
+      "cta_sablon_id": 12988
+    },
+    "en": {
+      "megjelenitett_nev": "Mark’s Notes",
+      "elso_resz_url": "/marks-notes-1/",
+      "elso_resz_cim": "Mark’s Notes – 1",
+      "resz_url_sablon": "/marks-notes-{resz}/",
+      "elso_resz_intro": "Start reading Mark’s notes from the beginning and discover how everything started →",
+      "kovetkezo_resz_cimke_sablon": "Note {n} →",
+      "kovetkezo_resz_szoveg": "Continue Mark’s story in the next note.",
+      "meta_description_sablon": "Read Note {n}, a romantic short story series!",
+      "cta_sablon_id": 13001
+    },
+    "es": {
+      "megjelenitett_nev": "Las notas de Mark",
+      "elso_resz_url": "/las-notas-de-mark-1/",
+      "elso_resz_cim": "Las notas de Mark – 1",
+      "resz_url_sablon": "/las-notas-de-mark-{resz}/",
+      "elso_resz_intro": "Empieza a leer las notas de Mark desde el principio y descubre cómo comenzó todo →",
+      "kovetkezo_resz_cimke_sablon": "Nota {n} →",
+      "kovetkezo_resz_szoveg": "Sigue la historia de Mark en la siguiente nota.",
+      "meta_description_sablon": "¡Lee la nota {n}, una historia romántica por entregas!",
+      "cta_sablon_id": 13005
     }
   }
 }

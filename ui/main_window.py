@@ -36,20 +36,30 @@ from PySide6.QtWidgets import (
     QMessageBox
 )
 
-from converter.odt_reader import read_odt_document
+from converter.document_reader import read_document
 from converter.metadata_parser import parse_metadata
 from converter.validators import validate
 from converter.html_generator import generate_html
 from converter.navigation import (
     load_series_config,
     build_navigation_html,
-    build_meta_description_suffix
+    build_meta_description_suffix,
+    get_cta_template_id
 )
 
 from wordpress.config import load_secrets
 from wordpress.wp_client import WordPressClient
 from wordpress import translations
 
+
+# A fájlválasztó szűrője — az ELSŐ elem az alapértelmezett, ami
+# mindkét támogatott formátumot mutatja (lásd
+# converter/document_reader.py READERS).
+FILE_DIALOG_FILTER = (
+    "Dokumentumok (*.odt *.docx);;"
+    "LibreOffice (*.odt);;"
+    "Word (*.docx)"
+)
 
 # Azok a metaadat-mezők, amiket az előnézet panelen megjelenítünk,
 # a kulcs (metadata dict-beli név) és a kijelzett magyar címke
@@ -118,7 +128,7 @@ class MainWindow(QMainWindow):
         top_button_layout = QHBoxLayout()
 
         self.load_button = QPushButton(
-            "ODT fájl betöltése"
+            "ODT / DOCX fájl betöltése"
         )
 
         self.load_button.clicked.connect(
@@ -298,8 +308,9 @@ class MainWindow(QMainWindow):
         A fájlválasztó megnyitása, majd a KOMPLETT feldolgozási
         lánc lefuttatása egy betöltött dokumentumon:
 
-          1. odt_reader.read_odt_document — táblázat + törzsszöveg
-             szétválasztása
+          1. document_reader.read_document — táblázat + törzsszöveg
+             szétválasztása (ODT: odt_reader, DOCX: docx_reader —
+             a kiterjesztés dönti el, a kimenet azonos)
           2. metadata_parser.parse_metadata — strukturált metaadat
           3. validators.validate — hibalista (ide adjuk át a
              wp_client kategória/kép-ellenőrző függvényeit is, HA
@@ -313,15 +324,30 @@ class MainWindow(QMainWindow):
 
         filepath, _ = QFileDialog.getOpenFileName(
             self,
-            "ODT fájl kiválasztása",
+            "ODT vagy DOCX fájl kiválasztása",
             "",
-            "ODT Files (*.odt)"
+            FILE_DIALOG_FILTER
         )
 
         if not filepath:
             return
 
-        metadata_rows, blocks = read_odt_document(filepath)
+        # a fájl beolvasása hibázhat (sérült fájl, jelszóval védett
+        # .docx, nem támogatott kiterjesztés) — ezt egyértelmű
+        # üzenetként mutatjuk, ahelyett hogy egy Qt-eseménykezelőben
+        # csendben elnyelné a program (becsomagolt .exe-ben nincs
+        # konzol, ahol a hibát látni lehetne)
+        try:
+            metadata_rows, blocks = read_document(filepath)
+
+        except Exception as e:
+
+            QMessageBox.critical(
+                self,
+                "Hiba a fájl beolvasásakor",
+                f"Nem sikerült beolvasni a fájlt:\n\n{e}"
+            )
+            return
 
         table_found = len(metadata_rows) > 0
 
@@ -605,11 +631,23 @@ class MainWindow(QMainWindow):
             self.current_series_config
         )
 
+        # sorozat-specifikus CTA-doboz (2026.12.06-i bővítés, lásd
+        # converter.navigation.get_cta_template_id): ha a
+        # config/sorozatok.json-ban az adott sorozat+nyelv blokkjában
+        # van "cta_sablon_id", az felülírja a secrets-beli
+        # (általános, Sonja Blonde) CTA-doboz ID-t; None esetén a
+        # secrets-beli alapértelmezés marad.
+        cta_template_id = get_cta_template_id(
+            self.current_metadata,
+            self.current_series_config
+        )
+
         try:
             result = self.wp_client.create_post(
                 self.current_metadata,
                 body_html,
-                meta_description_suffix
+                meta_description_suffix,
+                cta_template_id
             )
 
         except Exception as e:
