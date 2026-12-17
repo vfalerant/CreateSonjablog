@@ -1,0 +1,22 @@
+# pyproject.toml
+#
+# Csak a ruff (linter) konfigurációját tartalmazza — a projekt NEM
+# csomagként települ, a függőségek a requirements.txt-ben vannak, a
+# ruff pedig szándékosan nem kerül oda (a futó programhoz és az .exe-hez
+# nem kell, csak fejlesztéskor): pip install ruff
+#
+# Futtatás a projekt gyökeréből:  python -m ruff check .
+
+[tool.ruff]
+# a generált/helyi mappákat nem vizsgáljuk
+extend-exclude = ["dist", "build", "scripts", "state"]
+
+[tool.ruff.lint]
+# SZÁNDÉKOSAN csak a HIBA-jellegű szabályok:
+#   F  = pyflakes: nem használt import/változó, meg nem definiált név
+#   E9 = szintaktikai hibák
+# A stílusszabályokat (sorhossz, import-sorrend, SIM, BLE, ISC)
+# kihagytuk: a kód hosszú, részletes magyar kommentjeit az E501 tömegesen
+# jelezné, a többi pedig szándékos mintákat jelzett (pl. a GUI-ban a
+# `except Exception` az üzenetablak miatt kell).
+select = ["F", "E9"]
