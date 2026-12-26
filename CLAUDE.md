@@ -40,7 +40,7 @@ Pipeline (wired together in `ui/main_window.py`): `read_document()` -> `parse_me
 ## Conventions
 
 - Code comments are in Hungarian and very detailed, explaining WHY (especially when replacing a flawed approach). Match that style.
-- Update the spec (`documentation/CreateSonjaBlog_specifikacio.md`) after every substantive change; update `README.md` when user-visible behaviour changes.
+- Every code change must come with an update to **both** `README.md` and the spec (`documentation/CreateSonjaBlog_specifikacio.md`), as part of the same task and the same commit. README is in English, the spec in Hungarian.
 - `wordpress/` is tested with mocks only. Never change anything on the live WordPress site as part of development or tests.
 - Commit and push only when explicitly asked.
 - Tooling quirks: the Edit tool can write literal `\u00xx` escapes into Hungarian text (grep for `u00[0-9a-f][0-9a-f]` afterwards); the Windows console is cp1252, so write non-ASCII script output to a UTF-8 file.
