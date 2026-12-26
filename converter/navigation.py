@@ -157,6 +157,14 @@ def build_post_path(nyelv, path):
 # egyezni az új mintával — a poszt-frissítő funkciónak (amikor
 # elkészül) ezzel számolnia kell, vagy egy migrációt kell futtatni
 # a régi posztokon.
+# 2026.12.26: a jelölőt MÁR FELHASZNÁLJA a WordPress-oldali kód
+# (sonjablog-next-part.php mu-plugin): megjelenítéskor
+# kikommenteli a gombot, ha a hivatkozott poszt publikált. Ezért a
+# "SONJABLOG:NEXT_PART_PLACEHOLDER" nyitó szöveg, a kommenten belüli
+# <a href="...">...</a> gomb és a záró "-->" ott is SZERZŐDÉS: ha itt
+# változik a forma, a PHP-t is módosítani kell. A lentebbi
+# "poszt-frissítő funkció" megjegyzések a korábbi tervre utalnak — a
+# poszt utólagos átírása helyett ez a megoldás készült el.
 MARKER_OPEN_TEMPLATE = (
     '<!-- SONJABLOG:NEXT_PART_PLACEHOLDER '
     'series="{series}" part="{part}"'

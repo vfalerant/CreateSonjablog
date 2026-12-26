@@ -186,7 +186,8 @@ CreateSonjaBlog/
 ├── .env/
 │   └── secrets                  # WordPress bejelentkezési adatok (KÉZZEL karbantartott, TITKOS)
 ├── tests/                       # unittest-ek (python -m unittest discover -s tests -t .)
-├── wordpress_functions_php_kiegeszites.php  # a WordPress oldalra másolandó mu-plugin
+├── wordpress_functions_php_kiegeszites.php  # a WordPress-oldali kód (gyerektéma include)
+├── sonjablog-next-part.php      # mu-plugin: "következő rész" gomb megjelenítése
 └── requirements.txt             # odfpy és defusedxml törölve, requests hozzáadva
 ```
 
@@ -200,14 +201,24 @@ CreateSonjaBlog/
    fájlban) tároljuk, **nem** kerül fel GitHub-ra.
 
 2. **RankMath meta mezők + Polylang REST-integráció**: lásd a
-   `wordpress_functions_php_kiegeszites.php` fájlt — ezt kell
-   elhelyezni `wp-content/mu-plugins/createsonjablog.php` néven
-   (vagy beilleszteni a téma `functions.php`-jába). Ez a fájl EGYBEN
+   `wordpress_functions_php_kiegeszites.php` fájlt. A sonjablog.com-on
+   a gyerektémában van (2026.12.26-án ellenőrizve):
+   `wp-content/themes/oceanwp-child/includes/createsonjablog.php`, és a
+   gyerektéma `functions.php`-ja tölti be `require_once`-szal. NEM
+   mu-plugin (a korábbi leírás tévedett): OceanWP-frissítés nem írja
+   felül, témaváltásnál viszont át kell vinni. Ez a fájl EGYBEN
    tartalmazza a RankMath mezők REST-re nyitását (`rank_math_title`,
    `rank_math_description`, `rank_math_focus_keyword`,
    `rank_math_primary_category`) ÉS a Polylang integrációhoz
    szükséges HÁROM egyéni REST végpontot (`set-language`,
    `link-translations`, `category-id` — lásd 10. pont).
+
+   **Külön lépés — "következő rész" gomb (mu-plugin):** a
+   `sonjablog-next-part.php` fájlt a `wp-content/mu-plugins/` mappába
+   kell feltölteni (közvetlenül, nem almappába; a sonjablog.com-on a
+   Hostinger fájlkezelőjével, 2026.12.26-án telepítve és ellenőrizve).
+   Ez a posztok megjelenítéséhez kell, a generátortól és a témától
+   függetlenül (lásd a 9. pontot).
 
    **Fontos tudnivaló a RankMath "SEO pontszámról" (pl. 63/100):**
    ez a szám KIZÁRÓLAG a RankMath böngészőben futó JavaScript-
@@ -263,15 +274,15 @@ CreateSonjaBlog/
    KRITIKUS sorrendben, lásd ott miért):
    - létrehozza a posztot (cím, tartalom, excerpt, dátum, SEO
      mezők, `status: "future"`) — MÉG nyelv és kategóriák nélkül,
-   - beállítja a poszt nyelvét (mu-plugin `set-language` végpont),
+   - beállítja a poszt nyelvét (saját `set-language` végpont),
    - lekérdezi (és cache-eli) a megadott kategórianevek ID-jait, a
-     poszt nyelvén (mu-plugin `category-id` végpont),
+     poszt nyelvén (saját `category-id` végpont),
    - egy frissítő kéréssel hozzárendeli a kategóriákat és az
      elsődleges kategóriát.
 9. `wordpress/translations.py` rögzíti a poszt nyelvét/ID-ját a
    helyi `state/forditasi_csoportok.json` fájlban, és ha ehhez a
    történethez már 2+ nyelvi verzió ismert, összekapcsolja őket
-   Polylang-fordításként (mu-plugin `link-translations` végpont).
+   Polylang-fordításként (saját `link-translations` végpont).
 10. A GUI visszajelzi az eredményt: siker esetén a poszt szerkesztői
     linkjét és az eddig elkészült nyelveket, hiba esetén a
     hibaüzenetet (pl. "nincs ilyen kategória: ...").
@@ -558,37 +569,57 @@ beillesztés MÉG NEM:** a `converter/navigation.py` tartalmaz egy
 `build_next_part_button_html()` függvényt, ami TETSZŐLEGES
 rész-számhoz felépíti a megfelelő nyelvű "következő rész" gomb
 HTML-jét (a `resz_url_sablon` és a nyelvi szöveg-sablonok alapján).
-EZ MÉG NINCS BEKÖTVE semmilyen automatikus poszt-frissítő
-folyamatba — lásd alább.
+A gomb megjelenítését lásd alább.
 
-**"Következő rész" link és poszt-frissítés — ELDÖNTVE:** mivel ez a
-link csak azután jelenik meg egy résznél, hogy a *következő* rész már
-megjelent, a korábbi rész posztját utólag frissíteni kellene. V1-ben
-ebből **csak a láthatatlan jelölő** (HTML comment) kerül bele a
-generált HTML-be, pontosan azon a helyen, ahova a leendő "következő
-rész" link majd bekerül — ez biztosítja, hogy a program **csak** az
-általa generált posztokat tudja majd biztonságosan azonosítani és
-frissíteni. Maga a poszt-frissítő funkció (ami visszamenőleg beszúrja
-a linket egy korábbi részbe, a már kész `build_next_part_button_html()`
-felhasználásával) egy **későbbi lépésben** készül el, miután az alap
-poszt-generálás megbízhatóan működik éles használatban (2026.07.27:
-ez a feltétel gyakorlatilag teljesült — a poszt-frissítő funkció a
-következő tervezett fejlesztési lépés).
+**"Következő rész" link — MEGVALÓSÍTVA (2026.12.26):** a link csak
+akkor jelenhet meg, ha a *következő* rész már megjelent. A generátor a
+leendő gomb helyére kikommentezett jelölőt tesz (lásd alább), a
+megjelenítést pedig egy külön mu-plugin végzi
+(`sonjablog-next-part.php`):
 
-**A jelölő tartalma — BŐVÍTVE (2026.08.23), amíg a poszt-frissítő
-funkció nincs kész:** a jelölő MOST MÁR nem csak a puszta, gépi
+- `the_content` szűrő (20-as prioritás, az Elementor után): ha a
+  jelölőben lévő link slugjához tartozó poszt `publish` állapotú, a
+  gomb komment nélkül, a poszt tényleges permalinkjével jelenik meg.
+- A tárolt posztot SEMMI nem írja át.
+- Nem jelenik meg a gomb, ha: a cél még nem publikált vagy nem létezik,
+  a jelölőben nincs gomb (régi forma), a link önmagára mutat (elírt
+  "Rész sorszáma"), vagy ugyanarra a posztra már van látható link
+  (kézzel betett gomb).
+- `transition_post_status`: egy poszt publikálásakor az őt hivatkozó
+  előző rész(ek) LiteSpeed cache-e ürül (`litespeed_purge_post`).
+
+**Hol van, és miért külön fájlban (2026.12.26) — ELDÖNTVE:**
+`wp-content/mu-plugins/sonjablog-next-part.php`. A gomb a posztok
+MEGJELENÍTÉSÉHEZ tartozik, ezért az élettartama a posztokéval egyezik,
+nem a generátoréval: ha a generátort kivezetjük (és a
+`createsonjablog.php` törölhető), vagy témát váltunk, a régi Emily,
+Szalon és Mark posztok gombjai továbbra is működnek. Egyedüli maradó
+függés a kinézeté: a `.blog-button` globális CSS a Testreszabó
+"Additional CSS" mezőjében témánként tárolódik, témaváltáskor át kell
+másolni. A függvények `sonjablog_np_` előtagúak, hogy a korábbi,
+gyerektémába épített változattal egyszerre betöltve se legyen végzetes
+hiba.
+
+**Miért nem időzítés** ("a következő rész dátuma + 1 perc") és **miért
+nem a korábbi poszt átírása** (a korábban tervezett "poszt-frissítő"):
+az időzítéshez JavaScript kellene a látogató órájával, a WP-Cron késhet
+(404-es gomb), az átütemezést nem követné; az átírás pedig kézi
+javításokat írhatna felül az Elementor-adatban.
+
+A megoldás a már kint lévő, gombot tartalmazó jelölőkre visszamenőleg is
+működik. Tesztek: `tests/test_next_part.php` (WordPress nélkül, XAMPP
+PHP-val futtatható). Telepítés után egyszer a teljes LiteSpeed cache-t
+üríteni kell.
+
+**A jelölő tartalma — BŐVÍTVE (2026.08.23):** a jelölő MOST MÁR nem csak a puszta, gépi
 azonosításra szolgáló komment (`series="..." part="..."`), hanem
 UGYANAZON a HTML-kommenten belül a KÖVETKEZŐ rész gombjának TELJES,
 kikommentezett kódját is tartalmazza (a jelenlegi rész sorszáma + 1
 alapján, `build_next_part_button_html()`-lel felépítve — lásd
-`converter/navigation.py` `build_next_part_marker()`). Így amíg a
-poszt-frissítő funkció el nem készül, a férj a WordPress
-szerkesztőben a korábbi rész posztjának HTML widgetjében megkeresi
-a jelölőt, és egyszerűen eltávolítja a `<!--`/`-->` komment-jeleket
-— nem kell a gomb HTML-jét kézzel begépelnie. A jelölő NYITÓ sora
+`converter/navigation.py` `build_next_part_marker()`). (2026.12.26 óta a gombot a
+WordPress-oldali kód jeleníti meg, kézi szerkesztés nem kell.) A jelölő NYITÓ sora
 (a `series`/`part` azonosító) továbbra is a JELENLEGI poszt saját
-rész-számát tartalmazza (ez marad a jövőbeli automatikus
-frissítő funkció kulcsa); csak a komment BELSEJE (az előnézeti gomb)
+rész-számát tartalmazza; csak a komment BELSEJE (az előnézeti gomb)
 vonatkozik a következő részre. Ha a config/sorozatok.json-ból (még)
 nem építhető fel a következő rész gombja, a jelölő a régi, puszta
 azonosító formájában marad — ez csak egy kényelmi előnézet, hiánya
@@ -695,7 +726,7 @@ posztok egyszerre váljanak olvashatóvá mindhárom nyelven.
 **Technikai háttér:** a Polylang ingyenes verziója NEM támogatja a
 nyelv beállítását/a fordítások összekapcsolását a szabványos
 WordPress REST API-n keresztül (ez csak a Pro verzióban elérhető).
-Emiatt a `wordpress_functions_php_kiegeszites.php` mu-plugin három
+Emiatt a `wordpress_functions_php_kiegeszites.php` kód három
 egyéni REST végpontot regisztrál:
 
 - `POST sonjablog/v1/set-language` — a Polylang saját

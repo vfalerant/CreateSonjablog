@@ -2,15 +2,20 @@
 /**
  * CreateSonjaBlog — WordPress-oldali kiegészítés
  *
- * EZT A FÁJLT egy mu-plugin fájlként érdemes elhelyezni:
- *   wp-content/mu-plugins/createsonjablog.php
- * (a "mu-plugins" mappát ha még nem létezik, létre kell hoznod —
- * ezekbe a fájlokba tett kód mindig aktív, nem lehet véletlenül
- * kikapcsolni a Bővítmények oldalon, ami ennek a kódnak fontos,
- * mivel a program működése FÜGGZ tőle).
+ * HOVA KERÜL A WORDPRESS-BEN (így van telepítve a sonjablog.com-on,
+ * 2026.12.26-án ellenőrizve):
+ *   wp-content/themes/oceanwp-child/includes/createsonjablog.php
+ * és a gyerektéma functions.php-ja tölti be:
+ *   require_once get_stylesheet_directory() . '/includes/createsonjablog.php';
  *
- * Ha inkább a téma functions.php-jébe tennéd: a "<?php" sort NE
- * másold be még egyszer, ha már van a functions.php tetején.
+ * Tehát ez NEM mu-plugin, hanem a gyerektéma része. Az OceanWP
+ * frissítése nem írja felül; témaváltásnál (vagy a gyerektéma
+ * cseréjekor) viszont át kell vinni, különben a generátor leáll.
+ *
+ * FRISSÍTÉS: a fájl TELJES tartalmát cseréld le erre, lehetőleg a WP
+ * admin Sablonfájl-szerkesztőjében — az mentéskor végzetes PHP-hibára
+ * visszaállítja az előző változatot (FTP-n feltöltve nincs ilyen
+ * védelem, egy szintaktikai hiba az egész oldalt leállítja).
  *
  * MIT CSINÁL EZ A KÓD:
  *   1. REST-re nyitja a RankMath SEO meta mezőket (enélkül a
@@ -23,6 +28,11 @@
  *      egyéb taxonómia-lekérdezésekhez — ez a hivatalos Polylang
  *      dokumentáció szerint ALAPBÓL CSAK a Polylang PRO verzióban
  *      működik; ingyenes verzióban ez a pár soros kód pótolja.
+ *
+ * A sorozat-posztok "következő rész" gombját NEM ez a fájl jeleníti
+ * meg, hanem a sonjablog-next-part.php mu-plugin (2026.12.26): a
+ * posztok megjelenítésének akkor is működnie kell, ha a generátort
+ * (és vele ezt a fájlt) már nem használjuk.
  */
 
 if (!defined('ABSPATH')) {

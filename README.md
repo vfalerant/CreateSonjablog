@@ -13,8 +13,8 @@ A Windows desktop app (Python + PySide6) that publishes posts to [sonjablog.com]
 - **Generates the HTML.** Headings, emphasis, scene breaks and lists are mapped to clean HTML. The first paragraph becomes the story's `<h2>` subtitle under the WordPress post title.
 - **Shows a preview.** The parsed metadata and a live, editable HTML preview appear before anything is published.
 - **Publishes through the REST API.** It creates the post as scheduled (`status: future`), sets the language, resolves category IDs, fills the RankMath SEO fields (title and description, with an optional per-series description sentence) and sets the featured image. Each post gets an author CTA box (an Elementor template), which can be set per series and language.
-- **Handles three languages (hu / en / es) with free Polylang.** The free Polylang plugin has no REST support, so a small WordPress mu-plugin adds the endpoints for setting a post's language and linking its translations. The app tracks translation groups locally, so the Hungarian, English and Spanish versions of a story end up linked automatically.
-- **Builds series navigation.** For multi-part stories it appends previous/next navigation with the correct language prefix (`/`, `/en/`, `/es/`), driven by `config/sorozatok.json`. The same file holds per-series button texts, the RankMath description sentence and the CTA template ID (`cta_sablon_id`). Series configured so far: A szalon, Emily naplója, Mark feljegyzései.
+- **Handles three languages (hu / en / es) with free Polylang.** The free Polylang plugin has no REST support, so a small piece of WordPress-side PHP adds the endpoints for setting a post's language and linking its translations. The app tracks translation groups locally, so the Hungarian, English and Spanish versions of a story end up linked automatically.
+- **Builds series navigation.** For multi-part stories it appends previous/next navigation with the correct language prefix (`/`, `/en/`, `/es/`), driven by `config/sorozatok.json`. The "next part" button is generated commented out and a small must-use plugin shows it once that part is actually published. The same file holds per-series button texts, the RankMath description sentence and the CTA template ID (`cta_sablon_id`). Series configured so far: A szalon, Emily naplója, Mark feljegyzései.
 - **Ships as a single `.exe`.** `build_exe.bat` packages the app with PyInstaller, so the author can run it without installing Python.
 
 ## Built spec-first
@@ -41,6 +41,8 @@ wordpress/
 ui/main_window.py       # PySide6 window: metadata preview, error list, HTML editor
 config/sorozatok.json   # series configuration (hand-maintained)
 tests/                  # unit tests (no network)
+wordpress_functions_php_kiegeszites.php  # site-side PHP for the generator (child theme include)
+sonjablog-next-part.php                  # must-use plugin: "next part" button
 ```
 
 The processing logic (`converter/`, `wordpress/`) is kept separate from the UI (`ui/`), so a web front end could be added later without rewriting it.
@@ -49,7 +51,15 @@ The processing logic (`converter/`, `wordpress/`) is kept separate from the UI (
 
 Requirements: Windows, Python 3.10+, and a WordPress site with an Application Password.
 
-**WordPress side (one-time setup):** copy [`wordpress_functions_php_kiegeszites.php`](wordpress_functions_php_kiegeszites.php) to `wp-content/mu-plugins/createsonjablog.php` on the site. This mu-plugin exposes the RankMath SEO fields to the REST API and adds three authenticated endpoints under `sonjablog/v1` (`set-language`, `link-translations`, `category-id`), so the app can drive free Polylang. All of them require the `edit_posts` capability. See section 4 of the spec for details.
+**WordPress side (one-time setup):** copy [`wordpress_functions_php_kiegeszites.php`](wordpress_functions_php_kiegeszites.php) to `includes/createsonjablog.php` in your child theme and load it from the theme's `functions.php`:
+
+```php
+require_once get_stylesheet_directory() . '/includes/createsonjablog.php';
+```
+
+It exposes the RankMath SEO fields to the REST API, adds three authenticated endpoints under `sonjablog/v1` (`set-language`, `link-translations`, `category-id`, all requiring `edit_posts`) so the app can drive free Polylang. See section 4 of the spec for details.
+
+Separately, copy [`sonjablog-next-part.php`](sonjablog-next-part.php) to `wp-content/mu-plugins/`. It reveals the "next part" button of a series post once the next part is published (purging the previous part's LiteSpeed cache). It is a separate must-use plugin on purpose: published posts need it even after the generator is retired or the theme is changed.
 
 ```bash
 python -m venv .venv
@@ -64,6 +74,7 @@ Credentials go in `.env/secrets`. That folder is git-ignored and is never commit
 
 ```bash
 python -m unittest discover -s tests -t . -v
+php tests/test_next_part.php        # WordPress-side next-part logic (no WordPress needed)
 ```
 
 **Build the Windows executable:**

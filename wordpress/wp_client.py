@@ -24,11 +24,11 @@ pontját is):
   - a RankMath SEO meta mezők (rank_math_title, rank_math_description,
     rank_math_focus_keyword, rank_math_primary_category)
     regisztrálva vannak show_in_rest=true kapcsolóval
-    (functions.php / mu-plugin) — enélkül a WordPress egyszerűen
+    (a gyerektéma includes/createsonjablog.php fájlja) — enélkül a WordPress egyszerűen
     KIHAGYJA ezeket az adatokat (nem hibázik, csak nem menti el
     őket!), ami megtévesztő lehet hibakeresésnél.
   - a Polylang-integrációhoz (nyelv beállítása, fordítások
-    összekapcsolása) a mu-pluginban regisztrálva van a
+    összekapcsolása) a WordPress-kiegészítésben regisztrálva van a
     "sonjablog/v1/set-language" és "sonjablog/v1/link-translations"
     egyéni REST végpont — lásd set_post_language() és
     link_translations() lentebb, és a wordpress/translations.py
@@ -268,7 +268,7 @@ class WordPressClient:
         # többi függvényben már ne kelljen ezt mindig megismételni
         self.base_url = f"{secrets['WP_URL']}/wp-json/wp/v2"
 
-        # a mi SAJÁT, mu-plugin által regisztrált REST végpontjaink
+        # a mi SAJÁT, WordPress-kiegészítés által regisztrált REST végpontjaink
         # (nyelv beállítása, fordítások összekapcsolása) — lásd a
         # modul elején és a set_post_language()/link_translations()
         # magyarázatát
@@ -330,7 +330,7 @@ class WordPressClient:
         "curlang" állapotának kézi átállítása) a gyakorlatban NEM
         bizonyult megbízhatónak — feltehetően Polylang-verziófüggő,
         nem hivatalos belső API-ra próbált támaszkodni. Ehelyett a
-        mu-plugin (wordpress_functions_php_kiegeszites.php) egy
+        WordPress-kiegészítés (wordpress_functions_php_kiegeszites.php) egy
         SAJÁT REST végpontot ad, ami PHP-szinten, közvetlenül a
         Polylang hivatalosan dokumentált, Free verzióban is stabil
         get_terms(['lang' => ...]) lekérdezését használja — ez
@@ -353,7 +353,7 @@ class WordPressClient:
         )
 
         if response.status_code == 404:
-            # a mu-plugin ezt adja vissza, ha nincs ilyen nevű
+            # a WordPress-kiegészítés ezt adja vissza, ha nincs ilyen nevű
             # kategória az adott nyelven — ez NEM hiba, csak azt
             # jelenti, hogy nincs találat
             return None
@@ -682,13 +682,13 @@ class WordPressClient:
 
     def set_post_language(self, post_id, lang):
         """
-        Beállítja egy poszt Polylang-nyelvét — a mu-plugin egyéni
+        Beállítja egy poszt Polylang-nyelvét — a WordPress-kiegészítés egyéni
         REST végpontján keresztül (lásd a specifikáció Polylang-
         integrációról szóló részét), mert a Polylang INGYENES
         verziója ezt nem támogatja a szabványos WordPress REST
         API-n keresztül.
 
-        A mu-plugin belül a Polylang saját, hivatalos PHP
+        A WordPress-kiegészítés belül a Polylang saját, hivatalos PHP
         függvényét hívja meg (pll_set_post_language), tehát ez
         ugyanolyan megbízható, mintha a WordPress adminban
         állítanád be kézzel.
@@ -713,7 +713,7 @@ class WordPressClient:
     def link_translations(self, translations):
         """
         Összeköti a megadott posztokat egymás Polylang-
-        fordításaként — szintén a mu-plugin egyéni REST
+        fordításaként — szintén a WordPress-kiegészítés egyéni REST
         végpontján keresztül, ami belül a Polylang
         pll_save_post_translations() függvényét hívja meg.
 

@@ -128,7 +128,7 @@ def register_post_and_link(
     nyelvek: hu, en").
 
     HIBAKEZELÉS: ha a link_translations hívás elszáll (pl. mert a
-    mu-plugin még nincs telepítve a WordPress oldalon), ez a
+    WordPress-kiegészítés még nincs telepítve a WordPress oldalon), ez a
     függvény NEM nyeli el a hibát — a requests HTTPError feljut a
     hívóig (a GUI-ig), ahol a meglévő try/except már úgyis kezeli
     és megjeleníti. FONTOS VISZONT, hogy eddigre a POSZT MÁR
@@ -136,7 +136,7 @@ def register_post_and_link(
     ezt a függvényt csak SIKERES create_post() UTÁN hívjuk) — tehát
     egy itteni hiba esetén a poszt megvan, helyes nyelvvel, csak az
     ÖSSZEKAPCSOLÁS maradt el, ezt a felhasználónak KÉZZEL kell
-    pótolnia a WP adminban, amíg a mu-plugin hibáját ki nem
+    pótolnia a WP adminban, amíg a WordPress-kiegészítés hibáját ki nem
     javítjátok.
     """
 

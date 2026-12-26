@@ -666,7 +666,7 @@ class MainWindow(QMainWindow):
         # --- POLYLANG: nyelv beállítása + fordítások összekötése ---
         #
         # ITT MÁR A POSZT LÉTREJÖTT — ha ez a rész hibázik (pl. mert
-        # a mu-plugin még nincs telepítve a WordPress oldalon), NEM
+        # a WordPress-kiegészítés még nincs telepítve a WordPress oldalon), NEM
         # veszítjük el a posztot, csak a nyelv/összekapcsolás marad
         # el. Emiatt ezt KÜLÖN try/except blokkban kezeljük, saját,
         # a helyzetet pontosan leíró hibaüzenettel — nem ugyanazzal
